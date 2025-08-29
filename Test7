@@ -1,0 +1,65 @@
+local player = game.Players.LocalPlayer
+local TweenService = game:GetService("TweenService")
+
+spawn(function()
+    local character = player.Character or player.CharacterAdded:Wait()
+    local root = character:WaitForChild("HumanoidRootPart",5)
+    local humanoid = character:WaitForChild("Humanoid")
+    if not root then warn("HumanoidRootPart not found!") return end
+    local originalPos = root.Position
+
+    -- GUI
+    local screenGui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+    local frame = Instance.new("Frame", screenGui)
+    frame.Size = UDim2.new(0,250,0,120)
+    frame.Position = UDim2.new(0.5,-125,0.5,-60)
+    frame.BackgroundColor3 = Color3.fromRGB(50,50,50)
+    frame.Active = true
+    frame.Draggable = true
+
+    local button = Instance.new("TextButton", frame)
+    button.Size = UDim2.new(0.8,0,0,50)
+    button.Position = UDim2.new(0.1,0,0.5,-25)
+    button.BackgroundColor3 = Color3.fromRGB(100,100,255)
+    button.TextColor3 = Color3.fromRGB(255,255,255)
+    button.Font = Enum.Font.SourceSans
+    button.TextSize = 20
+    button.Text = "Start"
+
+    button.MouseButton1Click:Connect(function()
+        button.Text = "Working"
+
+        for _, prompt in pairs(workspace:GetDescendants()) do
+            if prompt:IsA("ProximityPrompt") then
+                prompt.HoldDuration = 3
+                prompt.PromptButtonHoldBegan:Connect(function()
+                    -- Wait the hold duration
+                    wait(prompt.HoldDuration)
+
+                    -- Simulate shooting taser
+                    print("[+] Taser shot!")
+
+                    -- Ragdoll
+                    humanoid:ChangeState(Enum.HumanoidStateType.FallingDown)
+                    wait(0.5) -- small delay to ragdoll
+
+                    -- Teleport 30 studs forward with smooth tween
+                    local targetPos = root.Position + root.CFrame.LookVector * 30
+                    local tween = TweenService:Create(root, TweenInfo.new(1.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {CFrame = CFrame.new(targetPos)})
+                    tween:Play()
+                    tween.Completed:Wait()
+
+                    -- Check if moved sufficiently
+                    if (root.Position - originalPos).Magnitude > 5 then
+                        button.Text = "Worked, resetting"
+                        wait(1)
+                        button.Text = "Start"
+                        originalPos = root.Position
+                    else
+                        button.Text = "Start"
+                    end
+                end)
+            end
+        end
+    end)
+end)
